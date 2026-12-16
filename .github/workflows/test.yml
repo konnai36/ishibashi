@@ -1,15 +1,8 @@
 name: Test ISHIBASHI
 on:
   push:
-    paths:
-      - 'app/**'
-      - 'compose*.yml'
-      - '.github/workflows/test.yml'
+    branches: [main]
   pull_request:
-    paths:
-      - 'app/**'
-      - 'compose*.yml'
-      - '.github/workflows/test.yml'
 permissions:
   contents: read
 jobs:
@@ -21,6 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --check app/server.mjs && node --check app/public/app.js
+      - run: bash -n ops/omv-deploy.sh
       - run: npm test
         working-directory: app
       - run: docker build -t ishibashi-test ./app
