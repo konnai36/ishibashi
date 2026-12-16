@@ -136,3 +136,46 @@ docker compose -p ishibashi-prod exec -T app rm -f /tmp/ishibashi-backup.db
 ## 7. 制約
 
 初期実装は単一コンテナ稼働を前提とする。LINE本番APIとOMV実機の確認は別途必須。
+
+## 8. OMV 自動デプロイ（v0.2）
+
+OMVからGitHubのmainを5分ごとに取得。GitHub Actionsのtest.ymlが対象コミットで成功したときだけ反映する。公開リポジトリなのでGitHubトークン、SSH公開ポート、セルフホストランナーは不要。mainへの書込み権限を信頼できる人だけに限定する（本番Dockerのコードを実行する権限と等価）。紹介・開発環境は対象外。
+
+### 初回設定（OMV上で実行）
+
+既存の本番Composeプロジェクト名と作業ディレクトリを確認する。
+
+```sh
+docker ps --filter label=com.docker.compose.service=app --format '{{.Names}} {{.Label "com.docker.compose.project"}} {{.Label "com.docker.compose.project.working_dir"}}'
+cd /srv/ishibashi
+git pull --ff-only
+sudo install -m 0755 ops/omv-deploy.sh /usr/local/sbin/ishibashi-deploy
+sudo install -m 0644 ops/ishibashi-deploy.service /etc/systemd/system/
+sudo install -m 0644 ops/ishibashi-deploy.timer /etc/systemd/system/
+sudo install -m 0600 ops/ishibashi-deploy.conf.example /etc/ishibashi-deploy.conf
+sudo vi /etc/ishibashi-deploy.conf
+```
+
+DEPLOY_ROOTとDEPLOY_PROJECTは実際の稼働中コンテナに合わせる。既存の.env（8105等のポート設定を含む）を変更しない。root所有の信頼できる場所に配置すること。git、docker compose、python3、flock、systemdが必要。手動更新と同時に行わない。
+
+```sh
+sudo systemctl daemon-reload
+sudo systemctl start ishibashi-deploy.service
+sudo journalctl -u ishibashi-deploy.service -n 50 --no-pager
+sudo systemctl enable --now ishibashi-deploy.timer
+systemctl list-timers ishibashi-deploy.timer
+```
+
+初回は現行コンテナを確認してからCI合格版をビルド・反映する。変更なしなら再起動しない。サービスのヘルスチェック失敗時は旧イメージへの復帰を試みる。単一コンテナの再作成なので短時間の停止がある。DBボリュームは維持するが、DBスキーマ・データ変更自体は巻き戻さない。スキーマ変更のあるリリースでは事前にタイマーを停止し、バックアップして手動で検証する。compose.yml変更、ローカルの追跡ファイル変更、非fast-forward、プロジェクト不一致では停止する。
+
+```sh
+# 停止
+sudo systemctl disable --now ishibashi-deploy.timer
+# ログ
+sudo journalctl -u ishibashi-deploy.service -n 100 --no-pager
+# 原因解消後の再試行（失敗した同一コミットの場合）
+sudo rm -f /var/lib/ishibashi-deploy/failed
+sudo systemctl start ishibashi-deploy.service
+```
+
+デプロイスクリプト自体は自動更新しない。変更時はレビュー後に再installする。既存の.envやSQLiteはGitHubに送信しない。公開GitHub APIが利用できない場合もデプロイせず現行を維持する。OMV実機での初回動作・ロールバックは要確認。
