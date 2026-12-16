@@ -1,0 +1,3 @@
+DEPLOY_ROOT=/srv/ishibashi
+DEPLOY_PROJECT=ishibashi-prod
+DEPLOY_STATE_DIR=/var/lib/ishibashi-deploy
