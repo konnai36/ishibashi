@@ -1,0 +1,19 @@
+services:
+  app:
+    build: ./app
+    init: true
+    restart: unless-stopped
+    env_file: .env.dev
+    environment:
+      APP_MODE: development
+      PORT: 3000
+      DB_PATH: /app/data/ishibashi.db
+    ports:
+      - "${DEV_BIND_ADDRESS:-127.0.0.1}:${DEV_PORT:-8896}:3000"
+    volumes:
+      - dev_data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+volumes:
+  dev_data:
