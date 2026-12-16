@@ -1,0 +1,12 @@
+[Unit]
+Description=Deploy tested ISHIBASHI main to OMV
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/ishibashi-deploy.conf
+ExecStart=/usr/local/sbin/ishibashi-deploy
+TimeoutStartSec=20min
+UMask=0077
