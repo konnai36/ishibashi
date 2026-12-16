@@ -1,0 +1,26 @@
+name: Test ISHIBASHI
+on:
+  push:
+    paths:
+      - 'app/**'
+      - 'compose*.yml'
+      - '.github/workflows/test.yml'
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'compose*.yml'
+      - '.github/workflows/test.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check app/server.mjs && node --check app/public/app.js
+      - run: npm test
+        working-directory: app
+      - run: docker build -t ishibashi-test ./app
