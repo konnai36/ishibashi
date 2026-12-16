@@ -5,6 +5,7 @@ services:
     init: true
     env_file: .env
     environment:
+      APP_MODE: production
       PORT: 3000
       DB_PATH: /app/data/ishibashi.db
     ports:
