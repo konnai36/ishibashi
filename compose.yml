@@ -1,0 +1,21 @@
+services:
+  app:
+    build: ./app
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      PORT: 3000
+      DB_PATH: /app/data/ishibashi.db
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${ISHIBASHI_PORT:-8895}:3000"
+    volumes:
+      - production_data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+volumes:
+  production_data:
