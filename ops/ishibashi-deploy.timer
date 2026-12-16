@@ -1,0 +1,11 @@
+[Unit]
+Description=Check ISHIBASHI GitHub updates every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=5min
+AccuracySec=15s
+Unit=ishibashi-deploy.service
+
+[Install]
+WantedBy=timers.target
